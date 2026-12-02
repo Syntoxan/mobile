@@ -92,14 +92,6 @@ class _Body extends ConsumerWidget {
             hasLeading: true,
             children: [
               ListTile(
-                leading: const Icon(Icons.upload_file_outlined),
-                trailing: Theme.of(context).platform == TargetPlatform.iOS
-                    ? const CupertinoListTileChevron()
-                    : null,
-                title: Text(context.l10n.importPgn),
-                onTap: () => Navigator.of(context).push(ImportPgnScreen.buildRoute()),
-              ),
-              ListTile(
                 leading: const SwordIcon(size: 28),
                 trailing: Theme.of(context).platform == TargetPlatform.iOS
                     ? const CupertinoListTileChevron()
