@@ -22,7 +22,6 @@ import 'package:lichess_mobile/src/utils/share.dart';
 import 'package:lichess_mobile/src/view/analysis/analysis_screen.dart';
 import 'package:lichess_mobile/src/view/board_editor/board_editor_filters.dart';
 import 'package:lichess_mobile/src/view/board_editor/board_editor_positions_screen.dart';
-import 'package:lichess_mobile/src/view/board_editor/board_from_image.dart';
 import 'package:lichess_mobile/src/view/offline_computer/offline_computer_game_screen.dart';
 import 'package:lichess_mobile/src/view/over_the_board/over_the_board_screen.dart';
 import 'package:lichess_mobile/src/view/play/create_challenge_bottom_sheet.dart';
@@ -56,10 +55,6 @@ class const BoardEditorScreen({super.key, final BoardEditorControllerParams? par
           title: context.l10n.boardEditor,
         ),
         actions: [
-          BoardFromImageButton(
-            onPlacementRead: (placement) =>
-                ref.read(boardEditorControllerProvider(params).notifier).loadFen(placement),
-          ),
           SemanticIconButton(
             semanticsLabel: context.l10n.mobileSharePositionAsFEN,
             onPressed: () => launchShareDialog(context, ShareParams(text: boardEditorState.fen)),
