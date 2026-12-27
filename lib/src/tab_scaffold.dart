@@ -11,7 +11,8 @@ import 'package:lichess_mobile/src/view/puzzle/puzzle_tab_screen.dart';
 import 'package:lichess_mobile/src/view/watch/watch_tab_screen.dart';
 import 'package:lichess_mobile/src/widgets/background.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart'
-    show BlurredBarBackground, tintedGlassSettings, useLiquidGlass;
+show BlurredBarBackground, tintedGlassSettings, useLiquidGlass;
+import 'package:lichess_mobile/src/widgets/syn_icons_button.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassScaffold, GlassTab, GlassTabBar, LiquidGlassSettings;
 import 'package:material_ui/material_ui.dart';
