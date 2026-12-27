@@ -325,22 +325,19 @@ class _SynBulbPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round;
 
   @override
-  void paint(Canvas canvas, Size size) {
-        final radius = 36.0 * math.min(1.0, size.shortestSide / 336);
-    final frame = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(radius),
-    );
-    canvas.clipRRect(frame);
-    canvas.drawRRect(frame, Paint()..color = plate);
+    void paint(Canvas canvas, Size size) {
+    canvas.saveLayer(Offset.zero & size, Paint());
     canvas.scale(size.width / 556, size.height / 556);
     canvas.translate(-93, -103);
 
     final cord = Path()..addPolygon([for (final c in sim.cord) c.pos], false);
     canvas.drawPath(cord, _pen(line, 38, StrokeCap.butt));
-    canvas.drawPath(cord, _pen(plate, 18, StrokeCap.butt));
+    canvas.drawPath(
+      cord,
+      _pen(plate, 18, StrokeCap.butt)..blendMode = BlendMode.clear,
+    );
 
-    final fill = Paint()..color = plate;
+    final fill = Paint()..blendMode = BlendMode.clear;
     final stroke = _pen(line, 10);
 
     void shape(Path path) {
@@ -371,13 +368,13 @@ class _SynBulbPainter extends CustomPainter {
     });
     group(sim.plug, () => [_box, _loop, _prongs, _bar].forEach(shape));
     group(sim.person, () => [_head, _body, _arms].forEach(shape));
+    canvas.restore();
   }
 
   void _drawTrace(Canvas canvas, double t) {
     final p = const Cubic(.65, 0, .35, 1).transform(t / .8);
     final alpha = (math.min(1.0, p / .05) * 255).round();
     final shown = 1 - 1.02 * (1 - p);
-    canvas.drawPath(_tick, Paint()..color = plate.withAlpha(alpha));
     if (shown <= 0) return;
     final metric = _tick.computeMetrics().first;
     canvas.drawPath(
