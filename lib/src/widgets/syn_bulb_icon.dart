@@ -326,7 +326,7 @@ class _SynBulbPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final radius = 36 * math.min(1.0, size.shortestSide / 336);
+        final radius = 36.0 * math.min(1.0, size.shortestSide / 336);
     final frame = RRect.fromRectAndRadius(
       Offset.zero & size,
       Radius.circular(radius),
