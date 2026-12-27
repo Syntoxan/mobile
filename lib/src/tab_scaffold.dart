@@ -36,10 +36,22 @@ class const MainTabScaffold({super.key}) extends ConsumerWidget {
               selectedIndex: currentTab.index,
               destinations: [
                 for (final tab in BottomTab.values)
-                  NavigationDestination(
-                    icon: Icon(tab.icon, fill: tab == currentTab ? 1 : 0),
-                    label: tab.label(context.l10n),
-                  ),
+                                    if (tab == BottomTab.puzzles)
+                    NavigationDestination(
+                      icon: Listener(
+                        onPointerUp: (_) => _onItemTapped(ref, tab.index),
+                        child: const SizedBox.square(
+                          dimension: 44,
+                          child: FittedBox(child: SynIconsButton()),
+                        ),
+                      ),
+                      label: '',
+                    )
+                  else
+                    NavigationDestination(
+                      icon: Icon(tab.icon, fill: tab == currentTab ? 1 : 0),
+                      label: tab.label(context.l10n),
+                    ),
               ],
               onDestinationSelected: (i) => _onItemTapped(ref, i),
             ),
