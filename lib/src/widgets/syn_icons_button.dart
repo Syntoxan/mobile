@@ -2,9 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SynIconsScreen extends StatelessWidget {
   const SynIconsScreen({super.key});
@@ -12,7 +12,6 @@ class SynIconsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      backgroundColor: Color(0xFFF0F4F9),
       body: Center(child: SynIconsButton()),
     );
   }
@@ -223,6 +222,9 @@ class _SynIconsButtonState extends State<SynIconsButton>
 
   @override
   Widget build(BuildContext context) {
+    final ink = Theme.of(context).brightness == Brightness.dark
+        ? IconTheme.of(context).color ?? Colors.white
+        : const Color(0xFF444746);
     final activate = CallbackAction<Intent>(
       onInvoke: (_) {
         _tap(keyboard: true);
@@ -262,7 +264,7 @@ class _SynIconsButtonState extends State<SynIconsButton>
                   onPointerHover: _pointerMove,
                   onPointerUp: _pointerEnd,
                   onPointerCancel: _pointerEnd,
-                  child: CustomPaint(painter: _IconsPainter(this)),
+                  child: CustomPaint(painter: _IconsPainter(this, ink)),
                 ),
               ),
             ),
@@ -274,9 +276,10 @@ class _SynIconsButtonState extends State<SynIconsButton>
 }
 
 class _IconsPainter extends CustomPainter {
-  _IconsPainter(this.s);
+  _IconsPainter(this.s, this.ink);
 
   final _SynIconsButtonState s;
+  final Color ink;
   static const rect = Rect.fromLTWH(0, 0, 158, 158);
   static final box = RRect.fromRectAndRadius(rect, const Radius.circular(44));
 
@@ -285,33 +288,8 @@ class _IconsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final lift = math.max(0.0, s._lift.x);
-    void shadow(double y, double blur, double alpha) {
-      canvas.drawRRect(
-        box.shift(Offset(0, y)),
-        Paint()
-          ..color = Color.fromRGBO(31, 31, 31, alpha)
-          ..maskFilter =
-              MaskFilter.blur(BlurStyle.normal, math.max(.01, blur / 2)),
-      );
-    }
-
-    shadow(16 * lift, 38 * lift, .075);
-    shadow(6 * lift, 12 * lift, .045);
-    shadow(1, 2, .04);
-    canvas.drawRRect(box, Paint()..color = Colors.white);
-
     canvas.save();
     canvas.clipRRect(box);
-    canvas.drawPath(
-      Path()
-        ..fillType = PathFillType.evenOdd
-        ..addRect(rect.inflate(30))
-        ..addRRect(box.shift(const Offset(0, -2))),
-      Paint()
-        ..color = const Color.fromRGBO(68, 71, 70, .05)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
-    );
 
     final glow = s._glow.x.clamp(0.0, 1.0);
     canvas.drawRect(
@@ -340,8 +318,8 @@ class _IconsPainter extends CustomPainter {
             wave.at,
             r,
             [
-              Color.fromRGBO(68, 71, 70, .09 * (1 - p)),
-              const Color.fromRGBO(68, 71, 70, 0),
+              ink.withValues(alpha: .09 * (1 - p)),
+              ink.withValues(alpha: 0),
             ],
             [.55, 1],
           ),
@@ -375,11 +353,10 @@ class _IconsPainter extends CustomPainter {
       if (faded) {
         canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, alpha));
       }
-      canvas.drawPath(
-          icon.path, Paint()..color = Color.fromRGBO(68, 71, 70, fill));
+      canvas.drawPath(icon.path, Paint()..color = ink.withValues(alpha: fill));
       if (width > 0 && draw > 0) {
         final pen = Paint()
-          ..color = const Color(0xFF444746)
+          ..color = ink
           ..style = PaintingStyle.stroke
           ..strokeWidth = width
           ..strokeJoin = StrokeJoin.round;
