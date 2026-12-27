@@ -12,6 +12,7 @@ import 'package:lichess_mobile/src/view/watch/watch_tab_screen.dart';
 import 'package:lichess_mobile/src/widgets/background.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart'
 show BlurredBarBackground, tintedGlassSettings, useLiquidGlass;
+import 'package:lichess_mobile/src/widgets/syn_bulb_icon.dart';
 import 'package:lichess_mobile/src/widgets/syn_icons_button.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassScaffold, GlassTab, GlassTabBar, LiquidGlassSettings;
@@ -48,7 +49,15 @@ class const MainTabScaffold({super.key}) extends ConsumerWidget {
                       ),
                       label: '',
                     )
-                  else
+                                   else if (tab == BottomTab.learn)
+                    NavigationDestination(
+                      icon: Listener(
+                        onPointerUp: (_) => _onItemTapped(ref, tab.index),
+                        child: const SynBulbIcon(size: 32),
+                      ),
+                      label: tab.label(context.l10n),
+                    )
+                else
                     NavigationDestination(
                       icon: Icon(tab.icon, fill: tab == currentTab ? 1 : 0),
                       label: tab.label(context.l10n),
