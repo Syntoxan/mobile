@@ -1,3 +1,4 @@
+import 'dart:async' show scheduleMicrotask;
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
@@ -10,6 +11,7 @@ import 'package:lichess_mobile/src/view/more/more_tab_screen.dart';
 import 'package:lichess_mobile/src/view/puzzle/puzzle_tab_screen.dart';
 import 'package:lichess_mobile/src/view/watch/watch_tab_screen.dart';
 import 'package:lichess_mobile/src/widgets/background.dart';
+import 'package:lichess_mobile/src/widgets/gear_icon.dart';
 import 'package:lichess_mobile/src/widgets/platform.dart'
 show BlurredBarBackground, tintedGlassSettings, useLiquidGlass;
 import 'package:lichess_mobile/src/widgets/syn_bulb_icon.dart';
@@ -19,7 +21,9 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassScaffold, GlassTab, GlassTabBar, LiquidGlassSettings;
 import 'package:material_ui/material_ui.dart';
 
-/// Main scaffold that provides the bottom navigation bar and tab switching view.
+final _moreTaps = ValueNotifier<int>(0);
+bool _tapHandled = false;
+
 class const MainTabScaffold({super.key}) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,10 +43,10 @@ class const MainTabScaffold({super.key}) extends ConsumerWidget {
               selectedIndex: currentTab.index,
               destinations: [
                 for (final tab in BottomTab.values)
-                                    if (tab == BottomTab.puzzles)
+                  if (tab == BottomTab.puzzles)
                     NavigationDestination(
                       icon: Listener(
-                        onPointerUp: (_) => _onItemTapped(ref, tab.index),
+                        onPointerUp: (_) => _tapOnce(ref, tab.index),
                         child: const SizedBox.square(
                           dimension: 44,
                           child: FittedBox(child: SynIconsButton()),
@@ -50,36 +54,43 @@ class const MainTabScaffold({super.key}) extends ConsumerWidget {
                       ),
                       label: '',
                     )
-                                   else if (tab == BottomTab.learn)
+                  else if (tab == BottomTab.learn)
                     NavigationDestination(
                       icon: Listener(
-                        onPointerUp: (_) => _onItemTapped(ref, tab.index),
+                        onPointerUp: (_) => _tapOnce(ref, tab.index),
                         child: const SynBulbIcon(size: 32),
                       ),
                       label: tab.label(context.l10n),
                     )
-                           else if (tab == BottomTab.home)
+                  else if (tab == BottomTab.home)
                     NavigationDestination(
                       icon: SynPieIcon(selected: tab == currentTab),
                       label: tab.label(context.l10n),
-                    )      
-                else
+                    )
+                  else if (tab == BottomTab.more)
+                    NavigationDestination(
+                      icon: ValueListenableBuilder<int>(
+                        valueListenable: _moreTaps,
+                        builder: (context, taps, _) => GearIcon(trigger: taps),
+                      ),
+                      label: tab.label(context.l10n),
+                    )
+                  else
                     NavigationDestination(
                       icon: Icon(tab.icon, fill: tab == currentTab ? 1 : 0),
                       label: tab.label(context.l10n),
                     ),
               ],
-              onDestinationSelected: (i) => _onItemTapped(ref, i),
+              onDestinationSelected: (i) {
+                if (i == BottomTab.more.index) _moreTaps.value++;
+                _tapOnce(ref, i);
+              },
             ),
           ),
         ),
       );
     }
 
-    // On iOS the tabs content extends below a floating liquid glass tab bar, or before iOS 26 a
-    // docked translucent one.
-    // The package default label color: the app Cupertino theme text color (onSurface) has less
-    // contrast over the content seen through the glass.
     final tabColor = CupertinoColors.label.resolveFrom(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final PreferredSizeWidget tabBar = !useLiquidGlass(context)
@@ -90,7 +101,6 @@ class const MainTabScaffold({super.key}) extends ConsumerWidget {
           )
         : GlassTabBar.bottom(
             settings: isDark
-                // Tinted like the other glass controls ([tintedGlassSettings]): a theme surface color.
                 ? _kTabBarGlassSettings.copyWith(
                     glassColor: tintedGlassSettings(context).glassColor,
                   )
@@ -113,22 +123,14 @@ class const MainTabScaffold({super.key}) extends ConsumerWidget {
     return FullScreenBackground(
       child: MainTabScaffoldProperties(
         extendBody: true,
-        // The bars are outside of any Scaffold: provide a Material for their text and icons.
         child: Material(
           type: MaterialType.transparency,
           child: GlassScaffold(
-            // Transparent with a background image or color, so that [FullScreenBackground] shows
-            // through.
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-            // The background is a plain color, there is nothing worth sampling.
             enableBackgroundSampling: false,
-            // Each tab screen resizes for the keyboard in its own Scaffold.
             resizeToAvoidBottomInset: false,
             bottomBar: tabBar,
-            // The floating tab bar has no edge effect around it, like in iOS apps.
             bottomEdgeFade: false,
-            // GlassScaffold does not inset the body, so the tab bar height is set as the bottom
-            // padding, which the tab screens' [PlatformScaffold] extend their body into.
             body: Builder(
               builder: (innerContext) {
                 final mediaQuery = MediaQuery.of(innerContext);
@@ -136,8 +138,6 @@ class const MainTabScaffold({super.key}) extends ConsumerWidget {
                   data: mediaQuery.copyWith(
                     padding: mediaQuery.padding.copyWith(bottom: tabBar.preferredSize.height),
                   ),
-                  // GlassScaffold installs a CupertinoTheme that sets the icon color to its
-                  // primary color: restore the app icon theme.
                   child: IconTheme(data: IconTheme.of(context), child: body),
                 );
               },
@@ -148,11 +148,13 @@ class const MainTabScaffold({super.key}) extends ConsumerWidget {
     );
   }
 
-  /// If tapped tab is the same as the current tab, pop to the first route in
-  /// the tab's stack.
-  /// If the route is already at the first route, scroll the tab's root
-  /// scrollable to the top.
-  /// Otherwise, switch to the tapped tab.
+  void _tapOnce(WidgetRef ref, int index) {
+    if (_tapHandled) return;
+    _tapHandled = true;
+    scheduleMicrotask(() => _tapHandled = false);
+    _onItemTapped(ref, index);
+  }
+
   void _onItemTapped(WidgetRef ref, int index) {
     final curTab = ref.read(currentBottomTabProvider);
     final tappedTab = BottomTab.values[index];
@@ -226,12 +228,8 @@ class const MainTabScaffold({super.key}) extends ConsumerWidget {
   }
 }
 
-// --
-
 // Below code taken and adapted from https://github.com/flutter/flutter/blob/135454af32477f815a7525073027a3ff9eff1bfd/packages/flutter/lib/src/cupertino/tab_scaffold.dart#L403
 
-/// A widget laying out multiple tabs with only one active tab being built
-/// at a time and on stage. Off stage tabs' animations are stopped.
 class const _TabSwitchingView({
   required final BottomTab currentTab,
   required final IndexedWidgetBuilder tabBuilder,
@@ -244,10 +242,6 @@ class _TabSwitchingViewState() extends State<_TabSwitchingView> {
   final List<bool> shouldBuildTab = <bool>[];
   final List<FocusScopeNode> tabFocusNodes = <FocusScopeNode>[];
 
-  // When focus nodes are no longer needed, we need to dispose of them, but we
-  // can't be sure that nothing else is listening to them until this widget is
-  // disposed of, so when they are no longer needed, we move them to this list,
-  // and dispose of them when we dispose of this widget.
   final List<FocusScopeNode> discardedNodes = <FocusScopeNode>[];
 
   @override
@@ -268,8 +262,6 @@ class _TabSwitchingViewState() extends State<_TabSwitchingView> {
     _focusActiveTab();
   }
 
-  // Will focus the active tab if the FocusScope above it has focus already.  If
-  // not, then it will just mark it as the preferred focus for that scope.
   void _focusActiveTab() {
     if (tabFocusNodes.length != BottomTab.values.length) {
       if (tabFocusNodes.length > BottomTab.values.length) {
@@ -449,10 +441,6 @@ class _MaterialTabViewState() extends ConsumerState<_MaterialTabView> {
   }
 }
 
-/// The package defaults of the tab bar (`kBottomBarGlassDefaults`, not exported), with less blur and
-/// no desaturation, closer to the iOS 26 tab bar, which keeps the colors of the content behind it.
-/// The tint is more opaque than the package default, so that busy content (boards) seen through the
-/// bar does not compete with the tab labels.
 const _kTabBarGlassSettings = LiquidGlassSettings(
   thickness: 30,
   blur: 1,
@@ -465,16 +453,12 @@ const _kTabBarGlassSettings = LiquidGlassSettings(
   glassColor: Color(0xBFFFFFFF),
 );
 
-/// Height of the [_BlurredTabBar], above the bottom safe area, like the iOS 18 tab bar.
 const double _kBlurredTabBarHeight = 50.0;
 
-/// The tab bar before iOS 26 ([useLiquidGlass]), in place of the glass one: docked at the bottom of
-/// the screen on a [BlurredBarBackground], like the iOS 18 tab bar.
 class const _BlurredTabBar({
   required final BottomTab currentTab,
   required final ValueChanged<int> onTap,
 
-  /// The bottom safe area, which the bar extends into.
   required final double bottomPadding,
 }) extends StatelessWidget implements PreferredSizeWidget {
   @override
@@ -484,7 +468,6 @@ class const _BlurredTabBar({
   Widget build(BuildContext context) {
     final activeColor = ColorScheme.of(context).onSurface;
     final inactiveColor = CupertinoColors.inactiveGray.resolveFrom(context);
-    // Like the iOS tab bar, the labels are not scaled.
     return MediaQuery.withNoTextScaling(
       child: BlurredBarBackground(
         atBottom: true,
