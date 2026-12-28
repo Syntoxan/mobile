@@ -207,7 +207,7 @@ class const MainTabScaffold({super.key}) extends ConsumerWidget {
           tab: BottomTab.learn,
           builder: (context) => const LearnTabScreen(),
         );
-      case 4:
+      case 3:
         return _MaterialTabView(
           navigatorKey: moreNavigatorKey,
           tab: BottomTab.more,
