@@ -14,6 +14,7 @@ import 'package:lichess_mobile/src/widgets/platform.dart'
 show BlurredBarBackground, tintedGlassSettings, useLiquidGlass;
 import 'package:lichess_mobile/src/widgets/syn_bulb_icon.dart';
 import 'package:lichess_mobile/src/widgets/syn_icons_button.dart';
+import 'package:lichess_mobile/src/widgets/syn_pie_icon.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassScaffold, GlassTab, GlassTabBar, LiquidGlassSettings;
 import 'package:material_ui/material_ui.dart';
@@ -57,6 +58,11 @@ class const MainTabScaffold({super.key}) extends ConsumerWidget {
                       ),
                       label: tab.label(context.l10n),
                     )
+                           else if (tab == BottomTab.home)
+                    NavigationDestination(
+                      icon: SynPieIcon(selected: tab == currentTab),
+                      label: tab.label(context.l10n),
+                    )      
                 else
                     NavigationDestination(
                       icon: Icon(tab.icon, fill: tab == currentTab ? 1 : 0),
